@@ -1,0 +1,1751 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>HIEUGROUP AWARDS 2026 - Key Bạc Của Năm</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Be Vietnam Pro', sans-serif;
+            background-color: #f0f9ff;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #0ea5e9 0%, #38bdf8 100%);
+        }
+        .candidate-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .candidate-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 20px 25px -5px rgba(14, 165, 233, 0.15), 0 8px 10px -6px rgba(14, 165, 233, 0.1);
+        }
+        /* Cánh hoa đào */
+        .petal {
+            position: fixed;
+            background: #ffb7c5;
+            border-radius: 150% 0 150% 0;
+            z-index: 40;
+            pointer-events: none;
+            opacity: 0.75;
+        }
+        /* Toast Notification */
+        #toast-container {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .toast {
+            animation: slideIn 0.3s ease forwards;
+        }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes pulseVote {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+        .vote-bump {
+            animation: pulseVote 0.4s ease;
+        }
+        /* Chống tự động zoom trên iOS / Zalo khi focus input */
+        input, select, textarea {
+            font-size: 16px !important;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-sky-200 selection:text-sky-900">
+
+    <!-- Toast Notification Container (Thay thế alert) -->
+    <div id="toast-container"></div>
+
+    <!-- Header / Navbar -->
+    <nav class="sticky top-0 z-50 glass-card shadow-sm">
+        <div class="max-w-6xl mx-auto px-2.5 sm:px-4 h-14 sm:h-16 flex items-center justify-between gap-1.5">
+            <!-- Góc trái: Logo + Khu vực đăng nhập SĐT -->
+            <div class="flex items-center gap-1.5 sm:gap-3 min-w-0">
+                <div class="flex items-center gap-2 shrink-0">
+                    <div class="w-8 h-8 sm:w-9 sm:h-9 gradient-bg rounded-lg flex items-center justify-center text-white shadow-sm shrink-0">
+                        <i data-lucide="award" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                    </div>
+                    <span class="font-extrabold text-lg tracking-tight text-sky-700 hidden md:inline">HIEUGROUP</span>
+                </div>
+
+                <!-- Nút / Trạng thái đăng nhập góc trái (1 dòng) -->
+                <div id="auth-header-box" class="min-w-0">
+                    <div class="flex items-center gap-1">
+                        <button onclick="openAuthModal('login')" class="whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] sm:text-xs font-bold shadow-sm transition-all cursor-pointer">
+                            <span>Đăng nhập</span>
+                        </button>
+                        <button onclick="openAuthModal('register')" class="whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white hover:bg-sky-50 text-sky-700 border border-sky-200 text-[11px] sm:text-xs font-bold shadow-sm transition-all cursor-pointer">
+                            <span>Đăng ký</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Góc phải: Lượt bầu & Trạng thái sự kiện (1 dòng) -->
+            <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
+                <div id="user-quota-badge" class="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 border border-sky-200 text-sky-700 text-xs font-semibold whitespace-nowrap">
+                    <i data-lucide="ticket" class="w-3.5 h-3.5"></i>
+                    <span id="quota-text">Cần đăng nhập</span>
+                </div>
+                <div id="event-status-badge" class="whitespace-nowrap px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-bold uppercase tracking-wide shadow-sm">
+                    Đang tải...
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Modal Đăng nhập & Đổi mật khẩu (Gọn nhẹ) -->
+    <div id="auth-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-3 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-sky-100 relative my-auto">
+            <button onclick="closeAuthModal()" class="absolute top-3.5 right-3.5 w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 transition-colors">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+
+            <!-- Form Đăng nhập -->
+            <div id="login-view">
+                <div class="flex p-1 bg-slate-100 rounded-xl mb-4 mr-7">
+                    <button type="button" onclick="openAuthModal('login')" class="flex-1 py-1.5 text-xs font-bold rounded-lg bg-white text-sky-700 shadow-sm transition-all">
+                        Đăng nhập
+                    </button>
+                    <button type="button" onclick="openAuthModal('register')" class="flex-1 py-1.5 text-xs font-bold rounded-lg text-slate-500 hover:text-slate-700 transition-all">
+                        Tạo tài khoản
+                    </button>
+                </div>
+
+                <h3 class="text-lg font-extrabold text-slate-900 mb-3">Đăng nhập bình chọn</h3>
+
+                <form onsubmit="handleLoginSubmit(event)" class="space-y-3">
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Số điện thoại</label>
+                        <div class="relative">
+                            <i data-lucide="phone" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+                            <input type="tel" id="login-phone" required placeholder="VD: 0912345678" 
+                                   class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-200 outline-none font-medium">
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="block text-[11px] font-bold uppercase text-slate-500">Mật khẩu</label>
+                            <button type="button" onclick="openAuthModal('forgotPassword')" class="text-[11px] font-bold text-sky-600 hover:text-sky-700 hover:underline cursor-pointer">
+                                Quên mật khẩu?
+                            </button>
+                        </div>
+                        <div class="relative">
+                            <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+                            <input type="password" id="login-password" required placeholder="Nhập mật khẩu" 
+                                   class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-200 outline-none font-medium">
+                        </div>
+                    </div>
+                    <button type="submit" id="btn-login-submit" class="w-full py-2.5 mt-1 rounded-xl gradient-bg text-white font-bold text-sm shadow-md shadow-sky-200 hover:opacity-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+                        <span>ĐĂNG NHẬP</span>
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Form Quên mật khẩu (Cấp OTP qua Email) -->
+            <div id="forgot-pass-view" class="hidden">
+                <button type="button" onclick="openAuthModal('login')" class="inline-flex items-center gap-1 text-xs font-bold text-slate-500 hover:text-sky-600 mb-2 cursor-pointer">
+                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Quay lại đăng nhập
+                </button>
+                <h3 class="text-lg font-extrabold text-slate-900 pr-6">Quên mật khẩu</h3>
+                <p class="text-slate-500 text-xs mt-0.5 mb-3">Nhập Email đã đăng ký tài khoản để nhận mã OTP 6 số.</p>
+
+                <!-- Bước 1: Nhập Email nhận OTP -->
+                <form id="fp-step1-form" onsubmit="handleRequestOtpSubmit(event)" class="space-y-3">
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Email đăng ký</label>
+                        <div class="relative">
+                            <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+                            <input type="email" id="fp-email" required placeholder="VD: tenban@gmail.com" 
+                                   class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-200 outline-none font-medium">
+                        </div>
+                    </div>
+                    <button type="submit" id="btn-fp-otp" class="w-full py-2.5 rounded-xl gradient-bg text-white font-bold text-sm shadow-md shadow-sky-200 hover:opacity-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                        <span>GỬI MÃ OTP QUA EMAIL</span>
+                    </button>
+                </form>
+
+                <!-- Bước 2: Nhập OTP & Mật khẩu mới -->
+                <form id="fp-step2-form" onsubmit="handleResetPasswordSubmit(event)" class="hidden space-y-2.5">
+                    <div id="fp-otp-banner" class="p-2.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-800 text-xs font-medium text-center">
+                        <!-- Hiển thị thông báo đã gửi email -->
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Mã OTP (6 chữ số từ Email)</label>
+                        <input type="text" id="fp-otp-code" required maxlength="6" pattern="\d{6}" placeholder="Nhập mã OTP 6 số" 
+                               class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-200 outline-none font-bold tracking-widest text-center">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Mật khẩu mới</label>
+                        <input type="password" id="fp-new-pass" required minlength="4" placeholder="Ít nhất 4 ký tự" 
+                               class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-200 outline-none font-medium">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Xác nhận mật khẩu mới</label>
+                        <input type="password" id="fp-confirm-pass" required minlength="4" placeholder="Nhập lại mật khẩu mới" 
+                               class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-200 outline-none font-medium">
+                    </div>
+                    <button type="submit" id="btn-fp-reset" class="w-full py-2.5 mt-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md shadow-emerald-200 transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+                        <i data-lucide="check-circle" class="w-4 h-4"></i>
+                        <span>ĐẶT LẠI MẬT KHẨU</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Form Tạo tài khoản -->
+            <div id="register-view" class="hidden">
+                <div class="flex p-1 bg-slate-100 rounded-xl mb-4 mr-7">
+                    <button type="button" onclick="openAuthModal('login')" class="flex-1 py-1.5 text-xs font-bold rounded-lg text-slate-500 hover:text-slate-700 transition-all">
+                        Đăng nhập
+                    </button>
+                    <button type="button" onclick="openAuthModal('register')" class="flex-1 py-1.5 text-xs font-bold rounded-lg bg-white text-sky-700 shadow-sm transition-all">
+                        Tạo tài khoản
+                    </button>
+                </div>
+
+                <h3 class="text-lg font-extrabold text-slate-900 mb-3">Tạo tài khoản mới</h3>
+
+                <form onsubmit="handleRegisterSubmit(event)" class="space-y-2.5">
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Tên Zalo</label>
+                        <div class="relative">
+                            <i data-lucide="message-circle" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+                            <input type="text" id="reg-zalo" required minlength="2" placeholder="Tên Zalo của bạn" 
+                                   class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-200 outline-none font-medium">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Số điện thoại</label>
+                        <div class="relative">
+                            <i data-lucide="phone" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+                            <input type="tel" id="reg-phone" required placeholder="VD: 0912345678" 
+                                   class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-200 outline-none font-medium">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Email (nhận OTP khi quên MK)</label>
+                        <div class="relative">
+                            <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+                            <input type="email" id="reg-email" required placeholder="VD: tenban@gmail.com" 
+                                   class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-200 outline-none font-medium">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Mật khẩu</label>
+                        <div class="relative">
+                            <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+                            <input type="password" id="reg-password" required minlength="4" placeholder="Ít nhất 4 ký tự" 
+                                   class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-200 outline-none font-medium">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Nhập lại mật khẩu</label>
+                        <div class="relative">
+                            <i data-lucide="shield" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+                            <input type="password" id="reg-confirm-password" required minlength="4" placeholder="Xác nhận mật khẩu" 
+                                   class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-200 outline-none font-medium">
+                        </div>
+                    </div>
+                    <button type="submit" id="btn-reg-submit" class="w-full py-2.5 mt-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md shadow-emerald-200 transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+                        <i data-lucide="user-check" class="w-4 h-4"></i>
+                        <span>HOÀN TẤT ĐĂNG KÝ</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Form Đổi mật khẩu -->
+            <div id="change-pass-view" class="hidden">
+                <h3 class="text-lg font-extrabold text-slate-900 pr-6">Đổi mật khẩu</h3>
+                <p class="text-slate-500 text-xs mt-0.5 mb-3">
+                    Tài khoản: <strong id="cp-phone-display" class="text-sky-600"></strong>
+                </p>
+
+                <form onsubmit="handleChangePasswordSubmit(event)" class="space-y-2.5">
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Mật khẩu hiện tại</label>
+                        <input type="password" id="cp-old-pass" required placeholder="Nhập mật khẩu cũ" 
+                               class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-200 outline-none font-medium">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Mật khẩu mới</label>
+                        <input type="password" id="cp-new-pass" required minlength="4" placeholder="Ít nhất 4 ký tự" 
+                               class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-200 outline-none font-medium">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Nhập lại mật khẩu mới</label>
+                        <input type="password" id="cp-confirm-pass" required minlength="4" placeholder="Xác nhận mật khẩu mới" 
+                               class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-200 outline-none font-medium">
+                    </div>
+                    <button type="submit" id="btn-cp-submit" class="w-full py-2.5 mt-1 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm shadow-md shadow-amber-200 transition-all flex items-center justify-center gap-1.5">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        <span>LƯU MẬT KHẨU MỚI</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hero Section -->
+    <header class="relative overflow-hidden pt-14 pb-10 px-4">
+        <div class="max-w-4xl mx-auto text-center relative z-10">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sky-100/80 text-sky-700 font-bold uppercase tracking-[0.2em] mb-4 text-xs md:text-sm border border-sky-200">
+                <i data-lucide="sparkles" class="w-4 h-4"></i> HIEUGROUP AWARDS
+            </div>
+            <h1 class="text-3xl md:text-5xl font-extrabold text-slate-900 mb-4 leading-tight tracking-tight">
+                HIEUGROUP CHOICE AWARDS 2026
+            </h1>
+            <p class="text-sm md:text-base text-slate-600 leading-relaxed mb-6 max-w-2xl mx-auto">
+                Tôn vinh những đóng góp xuất sắc cho sự phát triển của HIEUGROUP. Mỗi ngày bạn được bình chọn <strong>1 lần cho mỗi hạng mục</strong>!
+            </p>
+            
+            <!-- Info Box -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-sky-100 flex flex-col items-center">
+                    <div class="w-10 h-10 rounded-full bg-sky-50 flex items-center justify-center text-sky-500 mb-2">
+                        <i data-lucide="calendar" class="w-5 h-5"></i>
+                    </div>
+                    <span class="text-xs text-slate-400 uppercase font-semibold">Thời gian</span>
+                    <span class="font-bold text-slate-800 mt-0.5">10/12 - 10/01/2027</span>
+                </div>
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-sky-100 flex flex-col items-center">
+                    <div class="w-10 h-10 rounded-full bg-sky-50 flex items-center justify-center text-sky-500 mb-2">
+                        <i data-lucide="user-check" class="w-5 h-5"></i>
+                    </div>
+                    <span class="text-xs text-slate-400 uppercase font-semibold">Lượt bầu</span>
+                    <span class="font-bold text-slate-800 mt-0.5">1 lần / hạng mục / ngày</span>
+                </div>
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-sky-100 flex flex-col items-center">
+                    <div class="w-10 h-10 rounded-full bg-sky-50 flex items-center justify-center text-sky-500 mb-2">
+                        <i data-lucide="bar-chart-2" class="w-5 h-5"></i>
+                    </div>
+                    <span class="text-xs text-slate-400 uppercase font-semibold">Tổng phiếu toàn hệ thống</span>
+                    <span id="total-votes-display" class="font-extrabold text-sky-600 text-lg mt-0.5">Đang đồng bộ...</span>
+                </div>
+            </div>
+
+            <!-- Mobile Quota Indicator -->
+            <div class="sm:hidden inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-sky-200 text-sky-700 text-xs font-bold shadow-sm">
+                <i data-lucide="ticket" class="w-4 h-4"></i>
+                <span id="quota-text-mobile">Bạn còn 30 lượt bình chọn</span>
+            </div>
+        </div>
+
+        <!-- Decorative circles -->
+        <div class="absolute -top-24 -left-24 w-64 h-64 bg-sky-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse"></div>
+        <div class="absolute top-0 -right-24 w-80 h-80 bg-blue-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse" style="animation-delay: 2s"></div>
+    </header>
+
+    <!-- Candidates Section -->
+    <main class="max-w-6xl mx-auto px-4 pb-24">
+        <!-- Bộ chuyển đổi 2 Hạng Mục -->
+        <div class="flex flex-col items-center mb-8">
+            <div class="inline-flex p-1.5 bg-white rounded-2xl shadow-md border border-sky-100 gap-1.5 w-full sm:w-auto">
+                <button type="button" id="tab-cat-key_bac" onclick="switchCategory('key_bac')" 
+                        class="flex-1 sm:flex-initial px-4 sm:px-6 py-3 rounded-xl font-extrabold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 cursor-pointer gradient-bg text-white shadow-sm">
+                    <i data-lucide="award" class="w-4 h-4"></i>
+                    <span>Key Bạc Của Năm</span>
+                </button>
+                <button type="button" id="tab-cat-tich_cuc" onclick="switchCategory('tich_cuc')" 
+                        class="flex-1 sm:flex-initial px-4 sm:px-6 py-3 rounded-xl font-extrabold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 cursor-pointer text-slate-600 hover:bg-sky-50">
+                    <i data-lucide="flame" class="w-4 h-4"></i>
+                    <span>Thành Viên Tích Cực</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-between mb-8 gap-4">
+            <div>
+                <h3 id="category-title" class="text-xl sm:text-2xl font-extrabold text-slate-800 flex items-center gap-3">
+                    <span class="w-2 h-8 gradient-bg rounded-full"></span>
+                    <span>Hạng mục 1: Key Bạc Của Năm</span>
+                </h3>
+                <p id="category-subtitle" class="text-xs sm:text-sm text-slate-500 mt-1 pl-5">
+                    Danh sách 6 ứng viên đề cử giải thưởng Key Bạc Của Năm
+                </p>
+            </div>
+            <button onclick="fetchVotesFromSheet(true)" class="inline-flex items-center gap-2 text-sm font-semibold text-sky-600 hover:text-sky-700 bg-white px-4 py-2 rounded-xl border border-sky-200 shadow-sm hover:bg-sky-50 transition-all cursor-pointer">
+                <i data-lucide="refresh-cw" class="w-4 h-4" id="refresh-icon"></i> Cập nhật số phiếu
+            </button>
+        </div>
+
+        <!-- Grid Ứng viên theo từng hạng mục -->
+        <div id="candidates-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <!-- Nội dung sẽ được render tự động bằng JavaScript -->
+        </div>
+    </main>
+
+    <footer class="bg-slate-900 text-slate-400 py-12 px-4">
+        <div class="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-8">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 gradient-bg rounded-lg flex items-center justify-center text-white">
+                    <i data-lucide="award" class="w-5 h-5"></i>
+                </div>
+                <span class="font-bold text-white tracking-wide">HIEUGROUP AWARDS 2026</span>
+            </div>
+            <p class="text-sm text-center">© 2026 - 2027 HIEUGROUP. Bình chọn trực tuyến Key Bạc Của Năm.</p>
+            <div class="flex gap-4">
+                <a href="https://www.facebook.com/profile.php?id=61555925390259&sk=mentions" target="_blank" class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center hover:bg-sky-600 hover:text-white transition-colors">
+                    <i data-lucide="facebook" class="w-5 h-5"></i>
+                </a>
+                <a href="https://sites.google.com/view/hieugroup/trang-ch%E1%BB%A7?authuser=0" target="_blank" class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center hover:bg-sky-600 hover:text-white transition-colors">
+                    <i data-lucide="globe" class="w-5 h-5"></i>
+                </a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        /**
+         * =========================================================================
+         * CẤU HÌNH GOOGLE APPS SCRIPT WEB APP URL
+         * =========================================================================
+         * Bước 1: Tạo 1 Google Sheet mới.
+         * Bước 2: Vào Tiện ích mở rộng (Extensions) -> Apps Script.
+         * Bước 3: Dán đoạn code Apps Script ở cuối file HTML này vào và bấm Triển khai (Deploy) -> Ứng dụng web (Web App).
+         * Bước 4: Chọn quyền truy cập là "Bất kỳ ai" (Anyone) và copy URL dán vào biến APPS_SCRIPT_URL bên dưới:
+         */
+        const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxDGUYqnx8yQFgsxzFDXTkI8ZAaYdV2T00_H7o0v1WIAfqQCGVEjGYA-NWh_R-AfRQSPg/exec"; // <-- DÁN LINK WEB APP GOOGLE APPS SCRIPT CỦA BẠN VÀO ĐÂY
+
+        // Cấu hình 2 Hạng mục
+        const CATEGORIES = {
+            key_bac: {
+                id: "key_bac",
+                name: "Key Bạc Của Năm",
+                title: "Hạng mục 1: Key Bạc Của Năm",
+                subtitle: "Danh sách 6 ứng viên đề cử giải thưởng Key Bạc Của Năm"
+            },
+            tich_cuc: {
+                id: "tich_cuc",
+                name: "Thành Viên Tích Cực",
+                title: "Hạng mục 2: Thành Viên Tích Cực",
+                subtitle: "Danh sách 4 ứng viên đề cử giải thưởng Thành Viên Tích Cực"
+            }
+        };
+
+        let activeCategory = "key_bac"; // Mặc định mở tab Hạng mục 1
+
+        // Danh sách ứng viên của cả 2 hạng mục
+        const CANDIDATES = [
+            // --- HẠNG MỤC 1: KEY BẠC CỦA NĂM (6 NGƯỜI) ---
+            {
+                id: "pinky",
+                category: "key_bac",
+                badge: "Đề cử 01",
+                name: "Pinky Bakery",
+                age: "∞ Tuổi",
+                location: "TP. Hồ Chí Minh",
+                image: "https://lh3.googleusercontent.com/d/1XQfs0j35Owhce4DSm4SRB-lNAaWrUM6F",
+                fallback: "https://placehold.co/600x400/e0f2fe/0284c7?text=Pinky+Bakery",
+                quote: "“Đừng dùng miệng của mình can thiệp vào cuộc sống người khác... Cũng đừng dùng đầu của người khác để suy nghĩ về cuộc sống của mình!!!”"
+            },
+            {
+                id: "tuyet",
+                category: "key_bac",
+                badge: "Đề cử 02",
+                name: "Tuyết",
+                age: "29 Tuổi",
+                location: "Nha Trang – Khánh Hòa",
+                image: "https://lh3.googleusercontent.com/d/1LVwjzM8VbwCdgsGYk7zqrEmnr0xE29eu",
+                fallback: "https://placehold.co/600x400/dbeafe/1d4ed8?text=Tuyet",
+                quote: "“Khi công việc mang lại niềm vui, cuộc sống trở nên ý nghĩa hơn.”"
+            },
+            {
+                id: "thanh_hang",
+                category: "key_bac",
+                badge: "Đề cử 03",
+                name: "Thanh Hằng",
+                age: "35 Tuổi",
+                location: "Hà Nội",
+                image: "https://lh3.googleusercontent.com/d/189gzEDsx4kKh7AfTjZndEqFa20WBHMYB",
+                fallback: "https://placehold.co/600x400/f1f5f9/334155?text=Thanh+Hang",
+                quote: "“Ăn để sống, không phải sống để ăn. Nhưng tôi thích sống để ăn hơn.”"
+            },
+            {
+                id: "mochi",
+                category: "key_bac",
+                badge: "Đề cử 04",
+                name: "Mochi",
+                age: "? Tuổi",
+                location: "HIEUGROUP",
+                image: "https://placehold.co/600x400/fce7f3/db2777?text=Mochi",
+                fallback: "https://placehold.co/600x400/fce7f3/db2777?text=Mochi",
+                quote: "“Nhỏ nhưng có võ, luôn mang lại năng lượng tích cực và sự ngọt ngào cho cả team!”"
+            },
+            {
+                id: "bap",
+                category: "key_bac",
+                badge: "Đề cử 05",
+                name: "Bắp",
+                age: "? Tuổi",
+                location: "HIEUGROUP",
+                image: "https://placehold.co/600x400/fef3c7/d97706?text=Bap",
+                fallback: "https://placehold.co/600x400/fef3c7/d97706?text=Bap",
+                quote: "“Cháy hết mình trong công việc, nhiệt huyết trong từng khoảnh khắc.”"
+            },
+            // --- HẠNG MỤC 2: THÀNH VIÊN TÍCH CỰC (4 NGƯỜI) ---
+            {
+                id: "tv_tich_cuc_1",
+                category: "tich_cuc",
+                badge: "Đề cử 01",
+                name: "Dâu Tây",
+                age: "34 Tuổi",
+                location: "TP.Hồ Chí Minh",
+                image: "https://lh3.googleusercontent.com/d/1OWi5hmNv1Y8jVxbrScYsbvxNm1JfDWxp",
+                fallback: "https://placehold.co/600x400/ccfbf1/0f766e?text=Thanh+Vien+01",
+                quote: "“Luôn năng nổ, nhiệt tình hỗ trợ mọi người trong mọi hoạt động của nhóm.”"
+            },
+            {
+                id: "tv_tich_cuc_2",
+                category: "tich_cuc",
+                badge: "Đề cử 02",
+                name: "Ứng viên Tích Cực 02",
+                age: "? Tuổi",
+                location: "HIEUGROUP",
+                image: "https://placehold.co/600x400/ffedd5/c2410c?text=Thanh+Vien+02",
+                fallback: "https://placehold.co/600x400/ffedd5/c2410c?text=Thanh+Vien+02",
+                quote: "“Sự gắn kết và tinh thần trách nhiệm tạo nên tập thể vững mạnh.”"
+            },
+            {
+                id: "tv_tich_cuc_3",
+                category: "tich_cuc",
+                badge: "Đề cử 03",
+                name: "Ứng viên Tích Cực 03",
+                age: "? Tuổi",
+                location: "HIEUGROUP",
+                image: "https://placehold.co/600x400/fae8ff/a21caf?text=Thanh+Vien+03",
+                fallback: "https://placehold.co/600x400/fae8ff/a21caf?text=Thanh+Vien+03",
+                quote: "“Không ngại khó khăn, luôn lan tỏa năng lượng tích cực mỗi ngày.”"
+            },
+            {
+                id: "tv_tich_cuc_4",
+                category: "tich_cuc",
+                badge: "Đề cử 04",
+                name: "Ứng viên Tích Cực 04",
+                age: "? Tuổi",
+                location: "HIEUGROUP",
+                image: "https://placehold.co/600x400/e0f2fe/0369a1?text=Thanh+Vien+04",
+                fallback: "https://placehold.co/600x400/e0f2fe/0369a1?text=Thanh+Vien+04",
+                quote: "“Đồng hành hết mình, sẵn sàng cống hiến vì mục tiêu chung của HIEUGROUP.”"
+            }
+        ];
+
+        // State lưu trữ số phiếu hiện tại của cả 10 ứng viên
+        let voteCounts = {
+            pinky: 0,
+            tuyet: 0,
+            thanh_hang: 0,
+            mochi: 0,
+            bap: 0,
+            quang: 0,
+            tv_tich_cuc_1: 0,
+            tv_tich_cuc_2: 0,
+            tv_tich_cuc_3: 0,
+            tv_tich_cuc_4: 0
+        };
+
+        let isVoting = false;
+        let currentUser = null; // { zaloName, phone, usedKeyBac, lastKeyBac, usedTichCuc, lastTichCuc }
+        const SALT_SECRET = "HIEUGROUP_AWARDS_2026_SALT_#99";
+
+        // Hàm băm SHA-256 một chiều (Admin không thể xem được mật khẩu gốc trên Google Sheet)
+        async function hashPassword(plainText) {
+            const encoder = new TextEncoder();
+            const data = encoder.encode(SALT_SECRET + plainText.trim());
+            const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        // Hiển thị thông báo dạng Toast (Không dùng alert)
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const colors = {
+                success: 'bg-emerald-600 text-white border-emerald-500',
+                error: 'bg-rose-600 text-white border-rose-500',
+                warning: 'bg-amber-500 text-white border-amber-400',
+                info: 'bg-sky-600 text-white border-sky-500'
+            };
+
+            const icons = {
+                success: 'check-circle-2',
+                error: 'alert-circle',
+                warning: 'alert-triangle',
+                info: 'info'
+            };
+
+            toast.className = `toast flex items-center gap-3 px-4 py-3 rounded-2xl shadow-xl border ${colors[type] || colors.info} max-w-sm text-sm font-medium`;
+            toast.innerHTML = `
+                <i data-lucide="${icons[type] || 'info'}" class="w-5 h-5 shrink-0"></i>
+                <span>${message}</span>
+            `;
+
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(100%)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        // Kiểm tra trạng thái thời gian sự kiện: 10/12/2026 - 10/01/2027
+        function getEventStatus() {
+            const now = new Date();
+            const startDate = new Date('2026-12-10T00:00:00');
+            const endDate = new Date('2027-01-10T23:59:59');
+
+            if (now < startDate) return 'UPCOMING';
+            if (now > endDate) return 'ENDED';
+            return 'ONGOING';
+        }
+
+        function updateStatusBadge() {
+            const badge = document.getElementById('event-status-badge');
+            const status = getEventStatus();
+
+            badge.className = 'whitespace-nowrap px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-bold uppercase tracking-wide shadow-sm';
+            if (status === 'UPCOMING') {
+                badge.innerText = "Sắp diễn ra";
+                badge.classList.add('bg-amber-100', 'text-amber-700', 'border', 'border-amber-200');
+            } else if (status === 'ENDED') {
+                badge.innerText = "Đã kết thúc";
+                badge.classList.add('bg-slate-200', 'text-slate-700');
+            } else {
+                badge.innerText = "Đang diễn ra";
+                badge.classList.add('bg-emerald-100', 'text-emerald-700', 'border', 'border-emerald-200');
+            }
+        }
+
+        // Chuẩn hóa số điện thoại
+        function normalizePhone(phone) {
+            let cleaned = String(phone).replace(/\D/g, '');
+            if (cleaned.startsWith('84') && cleaned.length === 11) {
+                cleaned = '0' + cleaned.slice(2);
+            }
+            return cleaned;
+        }
+
+        // Quản lý Modal Đăng nhập / Tạo tài khoản / Đổi mật khẩu / Quên mật khẩu
+        function openAuthModal(view = 'login') {
+            const modal = document.getElementById('auth-modal');
+            const loginView = document.getElementById('login-view');
+            const registerView = document.getElementById('register-view');
+            const cpView = document.getElementById('change-pass-view');
+            const fpView = document.getElementById('forgot-pass-view');
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            loginView.classList.add('hidden');
+            registerView.classList.add('hidden');
+            cpView.classList.add('hidden');
+            fpView.classList.add('hidden');
+
+            if (view === 'changePassword' && currentUser) {
+                cpView.classList.remove('hidden');
+                document.getElementById('cp-phone-display').innerText = `${currentUser.zaloName} (${currentUser.phone})`;
+                document.getElementById('cp-old-pass').value = '';
+                document.getElementById('cp-new-pass').value = '';
+                document.getElementById('cp-confirm-pass').value = '';
+            } else if (view === 'forgotPassword') {
+                fpView.classList.remove('hidden');
+                document.getElementById('fp-step1-form').classList.remove('hidden');
+                document.getElementById('fp-step2-form').classList.add('hidden');
+                document.getElementById('fp-email').value = '';
+                document.getElementById('fp-otp-code').value = '';
+                document.getElementById('fp-new-pass').value = '';
+                document.getElementById('fp-confirm-pass').value = '';
+                setTimeout(() => document.getElementById('fp-email').focus(), 100);
+            } else if (view === 'register') {
+                registerView.classList.remove('hidden');
+                setTimeout(() => document.getElementById('reg-zalo').focus(), 100);
+            } else {
+                loginView.classList.remove('hidden');
+                setTimeout(() => document.getElementById('login-phone').focus(), 100);
+            }
+            lucide.createIcons();
+        }
+
+        function closeAuthModal() {
+            const modal = document.getElementById('auth-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // Cập nhật giao diện góc trái Navbar khi đăng nhập / đăng xuất (1 dòng gọn)
+        function updateAuthHeaderUI() {
+            const box = document.getElementById('auth-header-box');
+            if (currentUser) {
+                box.innerHTML = `
+                    <div class="flex items-center gap-1 bg-white border border-sky-200 rounded-lg px-2 py-1 shadow-sm max-w-[165px] sm:max-w-none">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
+                        <span class="text-sky-800 font-bold text-[11px] sm:text-xs truncate">${currentUser.zaloName}</span>
+                        <button onclick="openAuthModal('changePassword')" title="Đổi mật khẩu" class="ml-0.5 p-1 rounded bg-amber-50 hover:bg-amber-100 text-amber-600 transition-colors cursor-pointer shrink-0">
+                            <i data-lucide="key-round" class="w-3 h-3"></i>
+                        </button>
+                        <button onclick="handleLogout()" title="Đăng xuất" class="p-1 rounded bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-600 transition-colors cursor-pointer shrink-0">
+                            <i data-lucide="log-out" class="w-3 h-3"></i>
+                        </button>
+                    </div>
+                `;
+            } else {
+                box.innerHTML = `
+                    <div class="flex items-center gap-1">
+                        <button onclick="openAuthModal('login')" class="whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] sm:text-xs font-bold shadow-sm transition-all cursor-pointer">
+                            <span>Đăng nhập</span>
+                        </button>
+                        <button onclick="openAuthModal('register')" class="whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white hover:bg-sky-50 text-sky-700 border border-sky-200 text-[11px] sm:text-xs font-bold shadow-sm transition-all cursor-pointer">
+                            <span>Đăng ký</span>
+                        </button>
+                    </div>
+                `;
+            }
+            updateQuotaUI();
+            renderCandidates();
+            lucide.createIcons();
+        }
+
+        // Xử lý Tạo tài khoản mới (Tên Zalo + SĐT + Email + Mật khẩu)
+        async function handleRegisterSubmit(e) {
+            e.preventDefault();
+            const zaloName = document.getElementById('reg-zalo').value.trim();
+            const phoneInput = document.getElementById('reg-phone').value;
+            const email = document.getElementById('reg-email').value.trim().toLowerCase();
+            const passInput = document.getElementById('reg-password').value;
+            const confirmInput = document.getElementById('reg-confirm-password').value;
+            const phone = normalizePhone(phoneInput);
+
+            if (zaloName.length < 2) {
+                showToast("Vui lòng nhập Tên Zalo hợp lệ.", "warning");
+                return;
+            }
+            if (!/^0\d{9}$/.test(phone)) {
+                showToast("Số điện thoại không hợp lệ (cần 10 chữ số, bắt đầu bằng 0).", "warning");
+                return;
+            }
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                showToast("Địa chỉ Email không hợp lệ.", "warning");
+                return;
+            }
+            if (passInput !== confirmInput) {
+                showToast("Mật khẩu xác nhận không khớp!", "warning");
+                return;
+            }
+
+            const btn = document.getElementById('btn-reg-submit');
+            const originalHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Đang tạo tài khoản...</span>`;
+            lucide.createIcons();
+
+            try {
+                const passwordHash = await hashPassword(passInput);
+
+                if (APPS_SCRIPT_URL) {
+                    const response = await fetch(APPS_SCRIPT_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({
+                            action: 'register',
+                            zaloName: zaloName,
+                            phone: phone,
+                            email: email,
+                            passwordHash: passwordHash
+                        })
+                    });
+                    const res = await response.json();
+                    if (res.status === 'success') {
+                        currentUser = {
+                            zaloName: zaloName,
+                            phone: phone,
+                            email: email,
+                            usedKeyBac: 0,
+                            lastKeyBac: "",
+                            usedTichCuc: 0,
+                            lastTichCuc: ""
+                        };
+                        localStorage.setItem('hieugroup_session_user', JSON.stringify(currentUser));
+                        closeAuthModal();
+                        updateAuthHeaderUI();
+                        showToast(`Tạo tài khoản thành công! Xin chào ${zaloName}.`, "success");
+                    } else {
+                        showToast(res.message || "Số điện thoại hoặc Email này đã được đăng ký!", "error");
+                    }
+                } else {
+                    // Chế độ Demo LocalStorage
+                    const demoUsers = JSON.parse(localStorage.getItem('hieugroup_demo_users') || '{}');
+                    const emailExists = Object.values(demoUsers).some(u => u.email === email);
+                    if (demoUsers[phone]) {
+                        showToast("Số điện thoại này đã có tài khoản! Vui lòng chuyển sang tab Đăng nhập.", "error");
+                    } else if (emailExists) {
+                        showToast("Email này đã được sử dụng cho tài khoản khác!", "error");
+                    } else {
+                        demoUsers[phone] = {
+                            zaloName: zaloName,
+                            email: email,
+                            passwordHash: passwordHash,
+                            usedKeyBac: 0,
+                            lastKeyBac: "",
+                            usedTichCuc: 0,
+                            lastTichCuc: ""
+                        };
+                        localStorage.setItem('hieugroup_demo_users', JSON.stringify(demoUsers));
+                        currentUser = {
+                            zaloName: zaloName,
+                            phone: phone,
+                            email: email,
+                            usedKeyBac: 0,
+                            lastKeyBac: "",
+                            usedTichCuc: 0,
+                            lastTichCuc: ""
+                        };
+                        localStorage.setItem('hieugroup_session_user', JSON.stringify(currentUser));
+                        closeAuthModal();
+                        updateAuthHeaderUI();
+                        showToast(`(Demo) Tạo tài khoản thành công! Xin chào ${zaloName}.`, "success");
+                    }
+                }
+            } catch (err) {
+                console.error(err);
+                showToast("Lỗi kết nối máy chủ khi tạo tài khoản.", "error");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+                lucide.createIcons();
+            }
+        }
+
+        // Xử lý Đăng nhập
+        async function handleLoginSubmit(e) {
+            e.preventDefault();
+            const phoneInput = document.getElementById('login-phone').value;
+            const passInput = document.getElementById('login-password').value;
+            const phone = normalizePhone(phoneInput);
+
+            if (!/^0\d{9}$/.test(phone)) {
+                showToast("Vui lòng nhập số điện thoại hợp lệ (10 chữ số, bắt đầu bằng 0).", "warning");
+                return;
+            }
+
+            const btn = document.getElementById('btn-login-submit');
+            const originalHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Đang xác thực...</span>`;
+            lucide.createIcons();
+
+            try {
+                const passwordHash = await hashPassword(passInput);
+
+                if (APPS_SCRIPT_URL) {
+                    const response = await fetch(APPS_SCRIPT_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({
+                            action: 'login',
+                            phone: phone,
+                            passwordHash: passwordHash
+                        })
+                    });
+                    const res = await response.json();
+                    if (res.status === 'success') {
+                        currentUser = {
+                            zaloName: res.user.zaloName || phone,
+                            phone: phone,
+                            usedKeyBac: res.user.usedKeyBac || 0,
+                            lastKeyBac: res.user.lastKeyBac || "",
+                            usedTichCuc: res.user.usedTichCuc || 0,
+                            lastTichCuc: res.user.lastTichCuc || ""
+                        };
+                        localStorage.setItem('hieugroup_session_user', JSON.stringify(currentUser));
+                        closeAuthModal();
+                        updateAuthHeaderUI();
+                        showToast(`Đăng nhập thành công! Xin chào ${currentUser.zaloName}.`, "success");
+                    } else {
+                        showToast(res.message || "Sai số điện thoại hoặc mật khẩu!", "error");
+                    }
+                } else {
+                    // Chế độ Demo LocalStorage
+                    const demoUsers = JSON.parse(localStorage.getItem('hieugroup_demo_users') || '{}');
+                    if (!demoUsers[phone]) {
+                        showToast("Số điện thoại chưa có tài khoản! Vui lòng chọn tab 'Tạo tài khoản'.", "warning");
+                    } else if (demoUsers[phone].passwordHash !== passwordHash) {
+                        showToast("Mật khẩu không chính xác!", "error");
+                    } else {
+                        currentUser = {
+                            zaloName: demoUsers[phone].zaloName || phone,
+                            phone: phone,
+                            usedKeyBac: demoUsers[phone].usedKeyBac || 0,
+                            lastKeyBac: demoUsers[phone].lastKeyBac || "",
+                            usedTichCuc: demoUsers[phone].usedTichCuc || 0,
+                            lastTichCuc: demoUsers[phone].lastTichCuc || ""
+                        };
+                        localStorage.setItem('hieugroup_session_user', JSON.stringify(currentUser));
+                        closeAuthModal();
+                        updateAuthHeaderUI();
+                        showToast(`(Demo) Đăng nhập thành công! Xin chào ${currentUser.zaloName}.`, "success");
+                    }
+                }
+            } catch (err) {
+                console.error(err);
+                showToast("Lỗi kết nối máy chủ khi đăng nhập.", "error");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+                lucide.createIcons();
+            }
+        }
+
+        // Xử lý Đổi mật khẩu
+        async function handleChangePasswordSubmit(e) {
+            e.preventDefault();
+            if (!currentUser) return;
+
+            const oldPass = document.getElementById('cp-old-pass').value;
+            const newPass = document.getElementById('cp-new-pass').value;
+            const confirmPass = document.getElementById('cp-confirm-pass').value;
+
+            if (newPass !== confirmPass) {
+                showToast("Mật khẩu xác nhận không khớp!", "warning");
+                return;
+            }
+
+            const btn = document.getElementById('btn-cp-submit');
+            const originalHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Đang lưu mã hóa...</span>`;
+            lucide.createIcons();
+
+            try {
+                const oldHash = await hashPassword(oldPass);
+                const newHash = await hashPassword(newPass);
+
+                if (APPS_SCRIPT_URL) {
+                    const response = await fetch(APPS_SCRIPT_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({
+                            action: 'changePassword',
+                            phone: currentUser.phone,
+                            oldHash: oldHash,
+                            newHash: newHash
+                        })
+                    });
+                    const res = await response.json();
+                    if (res.status === 'success') {
+                        closeAuthModal();
+                        showToast("Đổi mật khẩu thành công! Dữ liệu đã được mã hóa trên Sheet.", "success");
+                    } else {
+                        showToast(res.message || "Mật khẩu hiện tại không đúng!", "error");
+                    }
+                } else {
+                    const demoUsers = JSON.parse(localStorage.getItem('hieugroup_demo_users') || '{}');
+                    if (!demoUsers[currentUser.phone] || demoUsers[currentUser.phone].passwordHash !== oldHash) {
+                        showToast("Mật khẩu hiện tại không đúng!", "error");
+                    } else {
+                        demoUsers[currentUser.phone].passwordHash = newHash;
+                        localStorage.setItem('hieugroup_demo_users', JSON.stringify(demoUsers));
+                        closeAuthModal();
+                        showToast("(Demo) Đổi mật khẩu thành công!", "success");
+                    }
+                }
+            } catch (err) {
+                console.error(err);
+                showToast("Lỗi kết nối khi đổi mật khẩu.", "error");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+                lucide.createIcons();
+            }
+        }
+
+        function handleLogout() {
+            currentUser = null;
+            localStorage.removeItem('hieugroup_session_user');
+            updateAuthHeaderUI();
+            showToast("Đã đăng xuất tài khoản.", "info");
+        }
+
+        // Xử lý Bước 1 Quên mật khẩu: Gửi yêu cầu cấp mã OTP qua Email
+        let forgotEmailCache = "";
+        async function handleRequestOtpSubmit(e) {
+            e.preventDefault();
+            const email = document.getElementById('fp-email').value.trim().toLowerCase();
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                showToast("Vui lòng nhập địa chỉ Email hợp lệ.", "warning");
+                return;
+            }
+
+            const btn = document.getElementById('btn-fp-otp');
+            const originalHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Đang gửi OTP qua Email...</span>`;
+            lucide.createIcons();
+
+            try {
+                if (APPS_SCRIPT_URL) {
+                    const response = await fetch(APPS_SCRIPT_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({
+                            action: 'requestOtp',
+                            email: email
+                        })
+                    });
+                    const res = await response.json();
+                    if (res.status === 'success') {
+                        forgotEmailCache = email;
+                        document.getElementById('fp-step1-form').classList.add('hidden');
+                        document.getElementById('fp-step2-form').classList.remove('hidden');
+                        document.getElementById('fp-otp-banner').innerHTML = `Mã OTP 6 chữ số đã được gửi tới hộp thư <b>${email}</b>.<br><span class="text-[11px] text-slate-500">(Vui lòng kiểm tra cả thư mục Spam/Quảng cáo nếu chưa thấy)</span>`;
+                        showToast("Đã gửi mã OTP qua Email thành công!", "success");
+                    } else {
+                        showToast(res.message || "Email này chưa được đăng ký tài khoản!", "error");
+                    }
+                } else {
+                    // Chế độ Demo LocalStorage
+                    const demoUsers = JSON.parse(localStorage.getItem('hieugroup_demo_users') || '{}');
+                    const matchedPhone = Object.keys(demoUsers).find(p => demoUsers[p].email === email);
+                    if (!matchedPhone) {
+                        showToast("Email này chưa có tài khoản!", "error");
+                    } else {
+                        const demoOtp = String(Math.floor(100000 + Math.random() * 900000));
+                        demoUsers[matchedPhone].otp = demoOtp;
+                        demoUsers[matchedPhone].otpExpiry = Date.now() + 5 * 60 * 1000;
+                        localStorage.setItem('hieugroup_demo_users', JSON.stringify(demoUsers));
+
+                        forgotEmailCache = email;
+                        document.getElementById('fp-step1-form').classList.add('hidden');
+                        document.getElementById('fp-step2-form').classList.remove('hidden');
+                        document.getElementById('fp-otp-banner').innerHTML = `(Chế độ Demo chưa gắn Apps Script) Mã OTP gửi tới <b>${email}</b> là: <span class="text-base font-extrabold text-rose-600 tracking-widest">${demoOtp}</span>`;
+                        showToast("Đã tạo mã OTP (Demo)!", "success");
+                    }
+                }
+            } catch (err) {
+                console.error(err);
+                showToast("Lỗi kết nối máy chủ khi gửi yêu cầu OTP.", "error");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+                lucide.createIcons();
+            }
+        }
+
+        // Xử lý Bước 2 Quên mật khẩu: Xác nhận OTP từ Email & Lưu mật khẩu mới
+        async function handleResetPasswordSubmit(e) {
+            e.preventDefault();
+            const otpCode = document.getElementById('fp-otp-code').value.trim();
+            const newPass = document.getElementById('fp-new-pass').value;
+            const confirmPass = document.getElementById('fp-confirm-pass').value;
+
+            if (newPass !== confirmPass) {
+                showToast("Mật khẩu xác nhận không khớp!", "warning");
+                return;
+            }
+
+            const btn = document.getElementById('btn-fp-reset');
+            const originalHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Đang xác nhận OTP...</span>`;
+            lucide.createIcons();
+
+            try {
+                const newHash = await hashPassword(newPass);
+
+                if (APPS_SCRIPT_URL) {
+                    const response = await fetch(APPS_SCRIPT_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({
+                            action: 'resetPasswordWithOtp',
+                            email: forgotEmailCache,
+                            otp: otpCode,
+                            newHash: newHash
+                        })
+                    });
+                    const res = await response.json();
+                    if (res.status === 'success') {
+                        if (res.phone) {
+                            document.getElementById('login-phone').value = res.phone;
+                        }
+                        openAuthModal('login');
+                        showToast("Đặt lại mật khẩu thành công! Vui lòng đăng nhập lại.", "success");
+                    } else {
+                        showToast(res.message || "Mã OTP không đúng hoặc đã hết hạn!", "error");
+                    }
+                } else {
+                    const demoUsers = JSON.parse(localStorage.getItem('hieugroup_demo_users') || '{}');
+                    const matchedPhone = Object.keys(demoUsers).find(p => demoUsers[p].email === forgotEmailCache);
+                    const u = matchedPhone ? demoUsers[matchedPhone] : null;
+                    if (!u || u.otp !== otpCode || Date.now() > (u.otpExpiry || 0)) {
+                        showToast("Mã OTP không chính xác hoặc đã hết hạn!", "error");
+                    } else {
+                        u.passwordHash = newHash;
+                        delete u.otp;
+                        delete u.otpExpiry;
+                        localStorage.setItem('hieugroup_demo_users', JSON.stringify(demoUsers));
+                        document.getElementById('login-phone').value = matchedPhone;
+                        openAuthModal('login');
+                        showToast("(Demo) Đặt lại mật khẩu thành công!", "success");
+                    }
+                }
+            } catch (err) {
+                console.error(err);
+                showToast("Lỗi kết nối khi đặt lại mật khẩu.", "error");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+                lucide.createIcons();
+            }
+        }
+
+        function getTodayString() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        // Chuyển đổi qua lại giữa 2 hạng mục
+        function switchCategory(catId) {
+            if (!CATEGORIES[catId]) return;
+            activeCategory = catId;
+
+            const tabKeyBac = document.getElementById('tab-cat-key_bac');
+            const tabTichCuc = document.getElementById('tab-cat-tich_cuc');
+
+            if (catId === 'key_bac') {
+                tabKeyBac.className = "flex-1 sm:flex-initial px-4 sm:px-6 py-3 rounded-xl font-extrabold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 cursor-pointer gradient-bg text-white shadow-sm";
+                tabTichCuc.className = "flex-1 sm:flex-initial px-4 sm:px-6 py-3 rounded-xl font-extrabold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 cursor-pointer text-slate-600 hover:bg-sky-50";
+            } else {
+                tabTichCuc.className = "flex-1 sm:flex-initial px-4 sm:px-6 py-3 rounded-xl font-extrabold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 cursor-pointer gradient-bg text-white shadow-sm";
+                tabKeyBac.className = "flex-1 sm:flex-initial px-4 sm:px-6 py-3 rounded-xl font-extrabold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 cursor-pointer text-slate-600 hover:bg-sky-50";
+            }
+
+            document.getElementById('category-title').innerHTML = `
+                <span class="w-2 h-8 gradient-bg rounded-full"></span>
+                <span>${CATEGORIES[catId].title}</span>
+            `;
+            document.getElementById('category-subtitle').innerText = CATEGORIES[catId].subtitle;
+
+            updateQuotaUI();
+            renderCandidates();
+            lucide.createIcons();
+        }
+
+        function getCategoryQuotaInfo(catId) {
+            if (!currentUser) return { remaining: 30, votedToday: false };
+            const today = getTodayString();
+            if (catId === 'tich_cuc') {
+                const used = currentUser.usedTichCuc || 0;
+                return {
+                    remaining: Math.max(0, 30 - used),
+                    votedToday: currentUser.lastTichCuc === today
+                };
+            } else {
+                const used = currentUser.usedKeyBac || 0;
+                return {
+                    remaining: Math.max(0, 30 - used),
+                    votedToday: currentUser.lastKeyBac === today
+                };
+            }
+        }
+
+        function updateQuotaUI() {
+            const desktopBadge = document.getElementById('quota-text');
+            const mobileBadge = document.getElementById('quota-text-mobile');
+            const catShortName = activeCategory === 'key_bac' ? 'Key Bạc' : 'Tích Cực';
+
+            if (!currentUser) {
+                desktopBadge.innerText = "Chưa đăng nhập";
+                mobileBadge.innerText = "Vui lòng đăng nhập góc trái để bình chọn";
+                return;
+            }
+
+            const q = getCategoryQuotaInfo(activeCategory);
+
+            if (q.votedToday) {
+                desktopBadge.innerText = `${catShortName}: Đã bầu (${q.remaining}/30)`;
+                mobileBadge.innerText = `Hạng mục ${catShortName}: Hôm nay đã bầu • Còn ${q.remaining}/30`;
+            } else {
+                desktopBadge.innerText = `${catShortName}: Còn ${q.remaining}/30`;
+                mobileBadge.innerText = `Hạng mục ${catShortName}: Sẵn sàng bầu • Còn ${q.remaining}/30`;
+            }
+        }
+
+        // Render danh sách ứng viên của hạng mục đang chọn
+        function renderCandidates() {
+            const grid = document.getElementById('candidates-grid');
+            const eventStatus = getEventStatus();
+
+            const q = getCategoryQuotaInfo(activeCategory);
+            const filteredCandidates = CANDIDATES.filter(c => c.category === activeCategory);
+
+            // Tính tổng phiếu của tất cả hạng mục trên toàn hệ thống
+            const totalVotesAll = Object.values(voteCounts).reduce((a, b) => a + b, 0);
+            document.getElementById('total-votes-display').innerText = `${totalVotesAll.toLocaleString('vi-VN')} phiếu`;
+
+            // Tính tổng phiếu riêng trong hạng mục đang xem để chia % chính xác
+            const categoryTotalVotes = filteredCandidates.reduce((sum, c) => sum + (voteCounts[c.id] || 0), 0);
+
+            grid.innerHTML = filteredCandidates.map(c => {
+                const count = voteCounts[c.id] || 0;
+                const percent = categoryTotalVotes > 0 ? Math.round((count / categoryTotalVotes) * 100) : 0;
+                
+                // Nếu chưa đăng nhập, nút vẫn bấm được để bật thông báo yêu cầu đăng nhập
+                const isDisabled = isVoting || eventStatus !== 'ONGOING' || (currentUser && (q.votedToday || q.remaining <= 0));
+
+                let btnText = "BÌNH CHỌN NGAY";
+                let btnIcon = "thumbs-up";
+                if (eventStatus === 'UPCOMING') {
+                    btnText = "CHƯA MỞ BÌNH CHỌN";
+                    btnIcon = "clock";
+                } else if (eventStatus === 'ENDED') {
+                    btnText = "ĐÃ KẾT THÚC";
+                    btnIcon = "lock";
+                } else if (!currentUser) {
+                    btnText = "ĐĂNG NHẬP ĐỂ BÌNH CHỌN";
+                    btnIcon = "log-in";
+                } else if (q.remaining <= 0) {
+                    btnText = "HẾT LƯỢT HẠNG MỤC NÀY";
+                    btnIcon = "slash";
+                } else if (q.votedToday) {
+                    btnText = "ĐÃ BÌNH CHỌN HÔM NAY";
+                    btnIcon = "check";
+                }
+
+                return `
+                <div class="candidate-card bg-white rounded-3xl overflow-hidden shadow-md border border-slate-100 flex flex-col">
+                    <div class="h-64 bg-sky-100 relative overflow-hidden group">
+                        <img src="${c.image}" 
+                             onerror="this.onerror=null;this.src='${c.fallback}';" 
+                             alt="${c.name}" 
+                             class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                        <div class="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-slate-900/20 to-transparent"></div>
+                        
+                        <!-- Badge đề cử -->
+                        <div class="absolute top-4 left-4">
+                            <span class="bg-sky-500/90 backdrop-blur-sm text-white text-xs font-bold px-3 py-1 rounded-full uppercase shadow-sm">
+                                ${c.badge}
+                            </span>
+                        </div>
+
+                        <!-- Hiển thị số phiếu trực tiếp trên ảnh -->
+                        <div class="absolute bottom-4 left-4 right-4 flex items-end justify-between text-white">
+                            <div>
+                                <span class="text-xs text-sky-200 font-medium block">Số phiếu hiện tại</span>
+                                <div class="flex items-baseline gap-1.5">
+                                    <span id="vote-count-${c.id}" class="text-3xl font-extrabold tracking-tight">${count.toLocaleString('vi-VN')}</span>
+                                    <span class="text-xs font-semibold text-sky-300">phiếu (${percent}%)</span>
+                                </div>
+                            </div>
+                            <div class="w-10 h-10 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center">
+                                <i data-lucide="heart" class="w-5 h-5 text-rose-400 fill-rose-400"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Thanh tiến trình tỷ lệ phiếu -->
+                    <div class="w-full bg-slate-100 h-1.5">
+                        <div class="gradient-bg h-1.5 transition-all duration-700" style="width: ${percent}%"></div>
+                    </div>
+
+                    <div class="p-6 flex-grow flex flex-col">
+                        <div class="flex justify-between items-start mb-2">
+                            <h4 class="text-xl font-extrabold text-slate-800">${c.name}</h4>
+                            <span class="bg-sky-50 text-sky-700 border border-sky-200 font-bold text-xs px-2.5 py-1 rounded-lg">
+                                ${c.age}
+                            </span>
+                        </div>
+                        <p class="text-slate-500 text-sm mb-4 flex items-center gap-1.5 font-medium">
+                            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-sky-500"></i> ${c.location}
+                        </p>
+                        
+                        <div class="relative mb-6 flex-grow">
+                            <i data-lucide="quote" class="w-7 h-7 text-sky-100 absolute -top-2 -left-1 rotate-180"></i>
+                            <p class="italic text-slate-600 text-sm relative z-10 pl-4 leading-relaxed">
+                                ${c.quote}
+                            </p>
+                        </div>
+
+                        <!-- Nút bình chọn trực tiếp -->
+                        <button onclick="handleVote('${c.category}', '${c.id}', '${c.name}')" 
+                                ${isDisabled ? 'disabled' : ''}
+                                class="w-full py-3.5 px-4 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-sm
+                                ${isDisabled 
+                                    ? 'bg-slate-100 text-slate-400 cursor-not-allowed border border-slate-200' 
+                                    : 'gradient-bg text-white hover:shadow-lg hover:shadow-sky-200 active:scale-[0.98] cursor-pointer'}">
+                            <i data-lucide="${btnIcon}" class="w-4 h-4"></i>
+                            <span>${btnText}</span>
+                        </button>
+                    </div>
+                </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        // Lấy dữ liệu số phiếu từ Google Apps Script
+        async function fetchVotesFromSheet(showNotify = false) {
+            const refreshIcon = document.getElementById('refresh-icon');
+            if (refreshIcon) refreshIcon.classList.add('animate-spin');
+
+            if (!APPS_SCRIPT_URL) {
+                // Chế độ Demo lưu tạm trên trình duyệt nếu chưa gắn link Apps Script
+                const savedDemo = localStorage.getItem('hieugroup_demo_counts');
+                if (savedDemo) {
+                    voteCounts = { ...voteCounts, ...JSON.parse(savedDemo) };
+                }
+                renderCandidates();
+                if (refreshIcon) setTimeout(() => refreshIcon.classList.remove('animate-spin'), 500);
+                if (showNotify) showToast("Đã làm mới dữ liệu (Chế độ Demo)", "info");
+                return;
+            }
+
+            try {
+                const response = await fetch(`${APPS_SCRIPT_URL}?action=getVotes`);
+                const result = await response.json();
+                
+                if (result && result.status === 'success' && result.data) {
+                    voteCounts = { ...voteCounts, ...result.data };
+                    renderCandidates();
+                    if (showNotify) showToast("Đã cập nhật số phiếu mới nhất!", "success");
+                }
+            } catch (error) {
+                console.error("Lỗi tải dữ liệu từ Apps Script:", error);
+                if (showNotify) showToast("Không thể kết nối đến máy chủ Google Sheets.", "error");
+            } finally {
+                if (refreshIcon) refreshIcon.classList.remove('animate-spin');
+            }
+        }
+
+        // Xử lý khi người dùng bấm nút Bình chọn
+        async function handleVote(categoryId, candidateId, candidateName) {
+            if (isVoting) return;
+
+            // Kiểm tra đăng nhập số điện thoại trước khi cho bình chọn
+            if (!currentUser) {
+                showToast("Vui lòng đăng nhập số điện thoại để thực hiện bình chọn!", "warning");
+                openAuthModal('login');
+                return;
+            }
+
+            const status = getEventStatus();
+            if (status !== 'ONGOING') {
+                showToast("Hiện tại không nằm trong thời gian bình chọn!", "warning");
+                return;
+            }
+
+            const today = getTodayString();
+            const q = getCategoryQuotaInfo(categoryId);
+            const catName = CATEGORIES[categoryId] ? CATEGORIES[categoryId].name : categoryId;
+
+            if (q.remaining <= 0) {
+                showToast(`Bạn đã dùng hết 30 lượt bình chọn cho hạng mục ${catName}!`, "error");
+                return;
+            }
+
+            if (q.votedToday) {
+                showToast(`Hôm nay bạn đã bình chọn hạng mục ${catName} rồi! Bạn có thể sang hạng mục còn lại để bình chọn tiếp.`, "warning");
+                return;
+            }
+
+            isVoting = true;
+            renderCandidates(); // Khóa tạm các nút trong lúc gửi
+
+            // Gửi dữ liệu lên Google Apps Script
+            if (APPS_SCRIPT_URL) {
+                try {
+                    const response = await fetch(APPS_SCRIPT_URL, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'text/plain;charset=utf-8',
+                        },
+                        body: JSON.stringify({
+                            action: 'vote',
+                            zaloName: currentUser.zaloName,
+                            phone: currentUser.phone,
+                            today: today,
+                            categoryId: categoryId,
+                            categoryName: catName,
+                            candidateId: candidateId,
+                            candidateName: candidateName,
+                            timestamp: new Date().toLocaleString('vi-VN')
+                        })
+                    });
+
+                    const result = await response.json();
+                    if (result && result.status === 'success') {
+                        if (result.data) {
+                            voteCounts = { ...voteCounts, ...result.data };
+                        }
+                        if (result.user) {
+                            currentUser.usedKeyBac = result.user.usedKeyBac;
+                            currentUser.lastKeyBac = result.user.lastKeyBac;
+                            currentUser.usedTichCuc = result.user.usedTichCuc;
+                            currentUser.lastTichCuc = result.user.lastTichCuc;
+                        }
+                        localStorage.setItem('hieugroup_session_user', JSON.stringify(currentUser));
+                        showToast(`Bình chọn thành công cho ${candidateName} (${catName})!`, "success");
+                    } else {
+                        if (result.user) {
+                            currentUser.usedKeyBac = result.user.usedKeyBac;
+                            currentUser.lastKeyBac = result.user.lastKeyBac;
+                            currentUser.usedTichCuc = result.user.usedTichCuc;
+                            currentUser.lastTichCuc = result.user.lastTichCuc;
+                            localStorage.setItem('hieugroup_session_user', JSON.stringify(currentUser));
+                        }
+                        showToast(result.message || "Không thể ghi nhận phiếu bầu!", "warning");
+                    }
+                } catch (error) {
+                    console.error("Lỗi gửi phiếu:", error);
+                    showToast("Lỗi kết nối máy chủ khi gửi phiếu bầu!", "error");
+                }
+            } else {
+                // Chế độ Demo lưu tạm trên trình duyệt
+                voteCounts[candidateId] = (voteCounts[candidateId] || 0) + 1;
+                if (categoryId === 'tich_cuc') {
+                    currentUser.usedTichCuc = (currentUser.usedTichCuc || 0) + 1;
+                    currentUser.lastTichCuc = today;
+                } else {
+                    currentUser.usedKeyBac = (currentUser.usedKeyBac || 0) + 1;
+                    currentUser.lastKeyBac = today;
+                }
+
+                const demoUsers = JSON.parse(localStorage.getItem('hieugroup_demo_users') || '{}');
+                if (demoUsers[currentUser.phone]) {
+                    demoUsers[currentUser.phone].usedKeyBac = currentUser.usedKeyBac;
+                    demoUsers[currentUser.phone].lastKeyBac = currentUser.lastKeyBac;
+                    demoUsers[currentUser.phone].usedTichCuc = currentUser.usedTichCuc;
+                    demoUsers[currentUser.phone].lastTichCuc = currentUser.lastTichCuc;
+                    localStorage.setItem('hieugroup_demo_users', JSON.stringify(demoUsers));
+                }
+                localStorage.setItem('hieugroup_session_user', JSON.stringify(currentUser));
+                localStorage.setItem('hieugroup_demo_counts', JSON.stringify(voteCounts));
+                showToast(`(Demo) Đã bình chọn thành công cho ${candidateName} (${catName})!`, "success");
+            }
+
+            isVoting = false;
+            updateQuotaUI();
+            renderCandidates();
+
+            // Hiệu ứng nảy số phiếu
+            const countEl = document.getElementById(`vote-count-${candidateId}`);
+            if (countEl) {
+                countEl.classList.add('vote-bump');
+            }
+        }
+
+        // Hiệu ứng hoa đào rơi
+        function createPetal() {
+            const p = document.createElement('div');
+            p.className = 'petal';
+
+            const size = Math.random() * 8 + 5;
+            p.style.width = size + 'px';
+            p.style.height = size + 'px';
+            p.style.left = Math.random() * 100 + 'vw';
+            p.style.top = '-10px';
+
+            document.body.appendChild(p);
+
+            const dur = Math.random() * 4000 + 4000;
+
+            p.animate(
+                [
+                    { transform: 'translate(0, 0) rotate(0deg)', opacity: 0.75 },
+                    { 
+                        transform: `translate(${(Math.random() - 0.5) * 200}px, 105vh) rotate(${Math.random() * 360}deg)`,
+                        opacity: 0 
+                    }
+                ],
+                {
+                    duration: dur,
+                    easing: 'linear'
+                }
+            ).onfinish = () => p.remove();
+        }
+
+        // Khởi chạy ứng dụng
+        window.addEventListener('DOMContentLoaded', () => {
+            // Khôi phục phiên đăng nhập nếu có
+            const savedSession = localStorage.getItem('hieugroup_session_user');
+            if (savedSession) {
+                try {
+                    currentUser = JSON.parse(savedSession);
+                } catch (e) {
+                    currentUser = null;
+                }
+            }
+
+            updateStatusBadge();
+            updateAuthHeaderUI();
+            fetchVotesFromSheet(false);
+            setInterval(createPetal, 450);
+            
+            // Tự động đồng bộ lại số phiếu mỗi 30 giây nếu đã kết nối Apps Script
+            if (APPS_SCRIPT_URL) {
+                setInterval(() => fetchVotesFromSheet(false), 30000);
+            }
+        });
+    </script>
+
+    <!--
+    ====================================================================================
+    MÃ NGUỒN GOOGLE APPS SCRIPT HOÀN CHỈNH (COPY VÀ DÁN VÀO TRÌNH CHỈNH SỬA APPS SCRIPT)
+    ====================================================================================
+    
+    function doGet(e) {
+      return handleRequest(e);
+    }
+
+    function doPost(e) {
+      return handleRequest(e);
+    }
+
+    function handleRequest(e) {
+      var lock = LockService.getScriptLock();
+      lock.tryLock(10000); // Chống xung đột dữ liệu khi nhiều người cùng thao tác
+
+      try {
+        var ss = SpreadsheetApp.getActiveSpreadsheet();
+        
+        // 1. Sheet "TongHop": Lưu tổng số phiếu từng ứng viên
+        // 2. Sheet "TaiKhoan": Lưu Tên Zalo, SĐT, Mã băm SHA-256 mật khẩu (Admin không thể đọc ngược), Tổng lượt đã bầu, Ngày bầu gần nhất
+        var userSheet = ss.getSheetByName("TaiKhoan");
+        if (!userSheet) {
+          userSheet = ss.insertSheet("TaiKhoan");
+          userSheet.appendRow(["SoDienThoai", "TenZalo", "MatKhau_SHA256_MaHoa", "TongLuotDaBau", "NgayBauGanNhat", "CapNhatLanCuoi"]);
+          // Định dạng cột SĐT thành văn bản để không bị mất số 0 ở đầu
+          userSheet.getRange("A:A").setNumberFormat("@");
+        }
+
+        // 3. Sheet "LichSu": Lưu lịch sử chi tiết từng lượt bình chọn
+        var logSheet = ss.getSheetByName("LichSu");
+        if (!logSheet) {
+          logSheet = ss.insertSheet("LichSu");
+          logSheet.appendRow(["ThoiGian", "SoDienThoai", "TenZalo", "ID_UngVien", "TenUngVien"]);
+          logSheet.getRange("B:B").setNumberFormat("@");
+        }
+
+        // Xử lý các yêu cầu POST
+        if (e && e.postData && e.postData.contents) {
+          var body = JSON.parse(e.postData.contents);
+          var action = body.action;
+
+          // --- A1. TẠO TÀI KHOẢN MỚI ---
+          if (action === "register") {
+            var zaloName = String(body.zaloName || "").trim();
+            var phone = String(body.phone || "").trim();
+            var passwordHash = String(body.passwordHash || "").trim();
+
+            if (!zaloName || !phone || !passwordHash) {
+              return jsonResponse({ status: "error", message: "Vui lòng điền đầy đủ thông tin!" });
+            }
+
+            var users = userSheet.getDataRange().getValues();
+            for (var i = 1; i < users.length; i++) {
+              if (String(users[i][0]).trim() === phone) {
+                return jsonResponse({ status: "error", message: "Số điện thoại này đã được đăng ký! Vui lòng đăng nhập." });
+              }
+            }
+
+            userSheet.appendRow(["'" + phone, zaloName, passwordHash, 0, "", new Date().toLocaleString("vi-VN")]);
+            return jsonResponse({
+              status: "success",
+              user: { zaloName: zaloName, phone: phone, totalUsed: 0, lastVoteDate: "" }
+            });
+          }
+
+          // --- A2. ĐĂNG NHẬP ---
+          if (action === "login") {
+            var phone = String(body.phone || "").trim();
+            var passwordHash = String(body.passwordHash || "").trim();
+
+            var users = userSheet.getDataRange().getValues();
+            var foundRow = -1;
+            for (var i = 1; i < users.length; i++) {
+              if (String(users[i][0]).trim() === phone) {
+                foundRow = i + 1;
+                break;
+              }
+            }
+
+            if (foundRow === -1) {
+              return jsonResponse({ status: "error", message: "Số điện thoại chưa có tài khoản! Vui lòng chọn 'Tạo tài khoản'." });
+            }
+
+            var savedHash = String(users[foundRow - 1][2]).trim();
+            if (savedHash !== passwordHash) {
+              return jsonResponse({ status: "error", message: "Mật khẩu không chính xác!" });
+            }
+
+            return jsonResponse({
+              status: "success",
+              user: {
+                phone: phone,
+                zaloName: String(users[foundRow - 1][1] || phone),
+                totalUsed: Number(users[foundRow - 1][3]) || 0,
+                lastVoteDate: String(users[foundRow - 1][4] || "")
+              }
+            });
+          }
+
+          // --- B. ĐỔI MẬT KHẨU (LƯU MÃ BĂM SHA-256) ---
+          if (action === "changePassword") {
+            var phone = String(body.phone || "").trim();
+            var oldHash = String(body.oldHash || "").trim();
+            var newHash = String(body.newHash || "").trim();
+
+            var users = userSheet.getDataRange().getValues();
+            for (var i = 1; i < users.length; i++) {
+              if (String(users[i][0]).trim() === phone) {
+                var currentSavedHash = String(users[i][2]).trim();
+                if (currentSavedHash !== oldHash) {
+                  return jsonResponse({ status: "error", message: "Mật khẩu hiện tại không chính xác!" });
+                }
+                userSheet.getRange(i + 1, 3).setValue(newHash);
+                userSheet.getRange(i + 1, 6).setValue(new Date().toLocaleString("vi-VN"));
+                return jsonResponse({ status: "success", message: "Đổi mật khẩu thành công!" });
+              }
+            }
+            return jsonResponse({ status: "error", message: "Không tìm thấy tài khoản!" });
+          }
+
+          // --- C. BÌNH CHỌN ---
+          if (action === "vote") {
+            var zaloName = String(body.zaloName || "").trim();
+            var phone = String(body.phone || "").trim();
+            var today = String(body.today || "").trim();
+            var candidateId = String(body.candidateId || "").trim();
+            var candidateName = String(body.candidateName || "").trim();
+
+            if (!phone || !candidateId) {
+              return jsonResponse({ status: "error", message: "Thiếu thông tin bình chọn!" });
+            }
+
+            // Kiểm tra điều kiện lượt bầu của SĐT trên Sheet
+            var users = userSheet.getDataRange().getValues();
+            var userRow = -1;
+            var totalUsed = 0;
+            var lastVoteDate = "";
+
+            for (var i = 1; i < users.length; i++) {
+              if (String(users[i][0]).trim() === phone) {
+                userRow = i + 1;
+                zaloName = String(users[i][1] || zaloName).trim();
+                totalUsed = Number(users[i][3]) || 0;
+                lastVoteDate = String(users[i][4] || "").trim();
+                break;
+              }
+            }
+
+            if (userRow === -1) {
+              return jsonResponse({ status: "error", message: "Vui lòng đăng nhập lại trước khi bình chọn!" });
+            }
+
+            if (totalUsed >= 30) {
+              return jsonResponse({
+                status: "error",
+                message: "Số điện thoại này đã dùng hết 30 lượt bình chọn!",
+                user: { totalUsed: totalUsed, lastVoteDate: lastVoteDate }
+              });
+            }
+
+            if (lastVoteDate === today) {
+              return jsonResponse({
+                status: "error",
+                message: "Hôm nay số điện thoại này đã bình chọn rồi!",
+                user: { totalUsed: totalUsed, lastVoteDate: lastVoteDate }
+              });
+            }
+
+            // Cập nhật lượt bầu cho User
+            var newTotalUsed = totalUsed + 1;
+            userSheet.getRange(userRow, 4).setValue(newTotalUsed);
+            userSheet.getRange(userRow, 5).setValue("'" + today);
+            userSheet.getRange(userRow, 6).setValue(new Date().toLocaleString("vi-VN"));
+
+            // Cộng 1 phiếu cho Ứng viên trong sheet TongHop
+            var summaryData = summarySheet.getDataRange().getValues();
+            var candFound = false;
+            for (var k = 1; k < summaryData.length; k++) {
+              if (String(summaryData[k][0]).trim() === candidateId) {
+                var curVotes = Number(summaryData[k][2]) || 0;
+                summarySheet.getRange(k + 1, 3).setValue(curVotes + 1);
+                candFound = true;
+                break;
+              }
+            }
+            if (!candFound) {
+              summarySheet.appendRow([candidateId, candidateName, 1]);
+            }
+
+            // Ghi lịch sử bình chọn (có cả Tên Zalo)
+            logSheet.appendRow([
+              body.timestamp || new Date().toLocaleString("vi-VN"),
+              "'" + phone,
+              zaloName,
+              candidateId,
+              candidateName
+            ]);
+
+            return jsonResponse({
+              status: "success",
+              data: getVoteMap(summarySheet),
+              user: { totalUsed: newTotalUsed, lastVoteDate: today }
+            });
+          }
+        }
+
+        // Mặc định trả về danh sách số phiếu mới nhất (cho request GET)
+        return jsonResponse({
+          status: "success",
+          data: getVoteMap(summarySheet)
+        });
+
+      } catch (err) {
+        return jsonResponse({ status: "error", message: err.toString() });
+      } finally {
+        lock.releaseLock();
+      }
+    }
+
+    function getVoteMap(summarySheet) {
+      var updatedData = summarySheet.getDataRange().getValues();
+      var voteMap = {};
+      for (var j = 1; j < updatedData.length; j++) {
+        voteMap[String(updatedData[j][0]).trim()] = Number(updatedData[j][2]) || 0;
+      }
+      return voteMap;
+    }
+
+    function jsonResponse(obj) {
+      return ContentService
+        .createTextOutput(JSON.stringify(obj))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    ====================================================================================
+    -->
+</body>
+</html>
